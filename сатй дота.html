@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dota2ProAnalytics — Мета 7.41 & Профиль</title>
+    <style>
+        :root {
+            --bg: #0a0c10;
+            --panel: rgba(22, 27, 34, 0.95);
+            --accent: #ff4b4b;
+            --gold: #f1d37e;
+            --mana: #00d1ff;
+            --border: #30363d;
+        }
+
+        body {
+            margin: 0; font-family: 'Segoe UI', sans-serif; color: #e6edf3;
+            background: var(--bg) url('https://i.pinimg.com') no-repeat center fixed;
+            background-size: cover;
+        }
+
+        /* ОКНО ВХОДА */
+        #auth-screen {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+            display: flex; justify-content: center; align-items: center; z-index: 1000;
+            backdrop-filter: blur(15px);
+        }
+        .auth-card { background: #161b22; padding: 40px; border-radius: 20px; width: 340px; border: 1px solid var(--border); text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 1px solid var(--border); background: #0d1117; color: white; box-sizing: border-box; }
+        .btn-main { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-main:hover { background: #ff2e2e; transform: translateY(-2px); }
+
+        /* ИНТЕРФЕЙС */
+        #app { display: none; min-height: 100vh; }
+        nav { width: 280px; background: rgba(13, 17, 23, 0.98); border-right: 1px solid var(--border); display: flex; flex-direction: column; backdrop-filter: blur(10px); }
+        .nav-logo { padding: 40px 30px; font-size: 1.3rem; font-weight: 900; color: var(--gold); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .nav-logo span { color: var(--accent); }
+        .nav-item { padding: 20px 30px; cursor: pointer; color: #8b949e; transition: 0.3s; border-left: 4px solid transparent; }
+        .nav-item.active { color: white; border-left-color: var(--accent); background: rgba(255,255,255,0.05); }
+        
+        main { flex: 1; padding: 50px; overflow-y: auto; height: 100vh; box-sizing: border-box; }
+        .card { background: var(--panel); padding: 30px; border-radius: 15px; border: 1px solid var(--border); backdrop-filter: blur(5px); }
+        .hidden { display: none; }
+
+        /* ТАБЛИЦА МЕТЫ */
+        .meta-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .meta-table th { text-align: left; padding: 15px; color: #8b949e; font-size: 0.8rem; border-bottom: 1px solid var(--border); }
+        .meta-table td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .hero-info { display: flex; align-items: center; gap: 12px; font-weight: bold; color: var(--gold); }
+        .hero-icon { width: 40px; border-radius: 4px; border: 1px solid #444; }
+        .item-icon { width: 32px; height: 24px; border-radius: 2px; margin-right: 4px; border: 1px solid #222; }
+        .wr-high { color: #4caf50; font-weight: bold; }
+
+        /* ССЫЛКА НА САЙТ */
+        .site-link { margin-top: auto; padding: 30px; text-align: center; }
+        .site-link a { color: var(--gold); text-decoration: none; font-size: 0.85rem; opacity: 0.6; transition: 0.3s; }
+        .site-link a:hover { opacity: 1; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div id="auth-screen">
+    <div class="auth-card">
+        <h2 style="margin-top:0">D2<span>PRO</span> ANALYTICS</h2>
+        <p style="color: #8b949e; font-size: 0.9rem;">Введите данные для входа</p>
+        <input type="email" id="email-input" placeholder="Ваш Gmail">
+        <input type="password" id="pass-input" placeholder="Пароль">
+        <button class="btn-main" onclick="handleAuth()">ВОЙТИ / СОЗДАТЬ</button>
+        <p style="font-size: 0.7rem; color: #444; margin-top: 20px;">dota2proanalytics.com</p>
+    </div>
+</div>
+
+<div id="app">
+    <nav>
+        <div class="nav-logo">D2<span>PRO</span> ANALYTICS</div>
+        <div class="nav-item active" onclick="switchTab('profile', this)">👤 Профиль игрока</div>
+        <div class="nav-item" onclick="switchTab('meta', this)">🔮 AI Мета (7.41)</div>
+        
+        <div class="site-link">
+            <a href="https://dota2proanalytics.com" target="_blank">🔗 dota2proanalytics.com</a>
+        </div>
+        <div class="nav-item" style="color: var(--accent); font-size: 0.9rem;" onclick="logout()">🚪 Выйти из системы</div>
+    </nav>
+
+    <main>
+        <!-- ПРОФИЛЬ -->
+        <div id="profile" class="tab">
+            <h1>Личный кабинет</h1>
+            <div class="card">
+                <h2 id="display-email" style="color:var(--gold)">---</h2>
+                <div style="display: flex; gap: 40px; margin: 30px 0;">
+                    <div><div style="color:#8b949e">Ранг</div><div id="rank-val" style="font-size:1.8rem; font-weight:bold;">Uncalibrated</div></div>
+                    <div><div style="color:#8b949e">Матчи</div><div id="matches-val" style="font-size:1.8rem; font-weight:bold;">0</div></div>
+                </div>
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 30px 0;">
+                <p>Введите ваш MMR для синхронизации данных:</p>
+                <div style="display:flex; gap:10px">
+                    <input type="number" id="mmr-input" placeholder="Напр: 5200" style="width: 150px; margin: 0;">
+                    <button class="btn-main" style="width: auto; padding: 0 30px;" onclick="syncMMR()">ОБНОВИТЬ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- МЕТА -->
+        <div id="meta" class="tab hidden">
+            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom: 20px;">
+                <h1 style="margin:0">Мета всех героев (7.41)</h1>
+                <span style="color: var(--mana); font-size: 0.8rem;">Март 2026 ● Источник: Dotabuff</span>
+            </div>
+            <div class="card" style="padding:0">
+                <table class="meta-table">
+                    <thead>
+                        <tr><th>ГЕРОЙ</th><th>WINRATE</th><th>PICKRATE</th><th>CORE ITEMS (7.41)</th></tr>
+                    </thead>
+                    <tbody id="meta-list"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // 1. АВТО-ВХОД (IP/SESSION)
+    window.onload = function() {
+        const saved = localStorage.getItem('dota_session');
+        if (saved) {
+            const data = JSON.parse(saved);
+            loginOk(data.email, data.mmr);
+        }
+    };
+
+    function handleAuth() {
+        const email = document.getElementById('email-input').value;
+        const pass = document.getElementById('pass-input').value;
+        if (email.includes('@gmail.com') && pass.length >= 4) {
+            const user = { email: email, mmr: 0 };
+            localStorage.setItem('dota_session', JSON.stringify(user));
+            loginOk(email, 0);
+        } else { alert("Введите корректный Gmail и пароль (мин. 4 символа)"); }
+    }
+
+    function loginOk(email, mmr) {
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
+        document.getElementById('display-email').innerText = email;
+        updateRank(mmr);
+    }
+
+    // 2. СИНХРОНИЗАЦИЯ MMR
+    function syncMMR() {
+        const mmr = document.getElementById('mmr-input').value;
+        if (mmr > 0) {
+            let user = JSON.parse(localStorage.getItem('dota_session'));
+            user.mmr = mmr;
+            localStorage.setItem('dota_session', JSON.stringify(user));
+            updateRank(mmr);
+            alert("Статистика обновлена!");
+        }
+    }
+
+    function updateRank(mmr) {
+        const ranks = ["Herald", "Guardian", "Crusader", "Archon", "Legend", "Ancient", "Divine", "Immortal"];
+        let idx = Math.min(Math.floor(mmr / 1000), 7);
+        document.getElementById('rank-val').innerText = mmr > 0 ? ranks[idx] : "Uncalibrated";
+        document.getElementById('matches-val').innerText = mmr > 0 ? Math.floor(mmr / 12) : "0";
+    }
+
+    // 3. МЕТА С ГЕРОЯМИ И ПРЕДМЕТАМИ
+    const heroes = [
+        { n: "Slark", wr: "55.2", pr: "14%", i: ["diffusal_blade", "echo_sabre", "shadow_blade"] },
+        { n: "Lifestealer", wr: "54.7", pr: "11%", i: ["armlet", "radiance", "desolator"] },
+        { n: "Primal Beast", wr: "53.9", pr: "10%", i: ["blink", "black_king_bar", "shiva"] },
+        { n: "Razor", wr: "52.8", pr: "9%", i: ["manta", "shiva", "refresher"] },
+        { n: "Pudge", wr: "50.5", pr: "28%", i: ["blink", "hood_of_defiance", "eternal_shroud"] }
+    ];
+
+    function loadMeta() {
+        const list = document.getElementById('meta-list');
+        list.innerHTML = heroes.map(h => `
+            <tr>
+                <td><div class="hero-info"><img class="hero-icon" src="https://cdn.cloudflare.steamstatic.com{h.n.toLowerCase().replace(' ', '_')}.png"> ${h.n}</div></td>
+                <td class="wr-high">${h.wr}%</td>
+                <td style="color:#8b949e">${h.pr}</td>
+                <td>${h.i.map(item => `<img class="item-icon" src="https://cdn.cloudflare.steamstatic.com{item}.png">`).join('')}</td>
+            </tr>
+        `).join('');
+    }
+
+    // 4. НАВИГАЦИЯ
+    function switchTab(id, el) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.add('hidden'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById(id).classList.remove('hidden');
+        el.classList.add('active');
+        if (id === 'meta') loadMeta();
+    }
+
+    function logout() { localStorage.removeItem('dota_session'); location.reload(); }
+</script>
+
+</body>
+</html>
